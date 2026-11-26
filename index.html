@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>가계부</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="mv">
+<div class="wrap">
+  <header class="book-head">
+    <div class="month-nav">
+      <button id="prev" aria-label="이전 달">‹</button>
+      <button class="month-label" id="monthLabel" aria-haspopup="true" aria-expanded="false" aria-controls="monthPicker"></button>
+      <button id="next" aria-label="다음 달">›</button>
+      <button id="thisMonth" class="today-btn">이번 달</button>
+      <button class="help-btn" id="helpOpen" aria-label="도움말" title="도움말">?</button>
+      <div class="mp" id="monthPicker" role="dialog" aria-label="달 고르기" hidden>
+        <div class="mp-year">
+          <button id="mpPrev" aria-label="이전 해">‹</button>
+          <b id="mpYear"></b>
+          <button id="mpNext" aria-label="다음 해">›</button>
+        </div>
+        <div class="mp-grid" id="mpGrid"></div>
+        <p class="mp-note">점이 찍힌 달에는 기록이 있어요.</p>
+      </div>
+    </div>
+    <div>
+      <div class="balance-label">이번 달 남은 돈</div>
+      <div class="balance" id="balance">0<span class="won">원</span></div>
+    </div>
+    <div class="flows">
+      <div class="flow in"><small>수입</small><b id="sumIn">0원</b></div>
+      <div class="flow out"><small>지출</small><b id="sumOut">0원</b></div>
+    </div>
+  </header>
+
+  <div id="loading" class="loading">가계부를 불러오는 중…</div>
+
+  <div class="cols" id="main" hidden>
+    <aside class="side">
+      <div class="snap" id="snap" data-v="add" hidden>
+        <label class="snap-drop" id="snapDrop">
+          <span class="cam" aria-hidden="true">📷</span>
+          <span>
+            <b>사진으로 한 번에 기록하기</b>
+            <small>영수증, 카드 결제 문자, 은행·카드 앱 캡처를 올리면 내역을 읽어 와요.</small>
+          </span>
+          <input type="file" id="photo" accept="image/*" multiple>
+        </label>
+        <div class="review" id="review" hidden>
+          <div class="thumbs" id="thumbs"></div>
+          <p class="review-msg" id="reviewMsg" role="status"></p>
+          <div id="reviewItems"></div>
+          <div class="actions" id="reviewActions" hidden>
+            <button class="primary" id="reviewAdd">추가</button>
+            <button class="ghost" id="reviewCancel">취소</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="entry" aria-labelledby="entryTitle" data-v="add">
+        <h2 id="entryTitle">기록하기</h2>
+        <p class="editing-note" id="editNote" hidden>선택한 내역을 고치는 중이에요.</p>
+        <div class="seg" role="group" aria-label="구분">
+          <button data-t="expense" aria-pressed="true">지출</button>
+          <button data-t="income" aria-pressed="false">수입</button>
+        </div>
+        <label class="amount-field">
+          <input id="amount" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="금액">
+          <span>원</span>
+        </label>
+        <div class="chips" id="chips" role="group" aria-label="분류"></div>
+        <div class="row2">
+          <input type="date" id="date" class="field" aria-label="날짜">
+          <select id="repeat" class="field" aria-label="반복과 할부"></select>
+        </div>
+        <input id="memo" class="field memo-field" placeholder="내용 (예: 점심 김밥)" maxlength="60" aria-label="내용" autocomplete="off">
+        <div class="suggest" id="suggest" role="group" aria-label="자주 쓰는 내역"></div>
+        <p class="repeat-note" id="repeatNote"></p>
+        <div class="hint" id="hint" role="status"></div>
+        <div class="actions">
+          <button class="primary" id="save">기록 추가</button>
+          <button class="ghost danger" id="del" hidden>삭제</button>
+          <button class="ghost" id="cancel" hidden>취소</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="budgetTitle" data-v="stats">
+        <div class="budget-top">
+          <h2 id="budgetTitle">한 달 예산</h2>
+          <button class="linkish" id="budgetToggle">정하기</button>
+        </div>
+        <div id="budgetBody"></div>
+        <div class="budget-edit" id="budgetEdit" hidden>
+          <input class="field" id="budgetInput" inputmode="numeric" placeholder="예: 1,500,000" aria-label="월 예산">
+          <button class="ghost" id="budgetSave">저장</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="catTitle" data-v="stats">
+        <div class="side-head">
+          <h2 id="catTitle">어디에 썼나</h2>
+          <button class="linkish" id="catManage">분류·예산 관리</button>
+        </div>
+        <div class="stack" id="stack"></div>
+        <ul class="cat-list" id="catList"></ul>
+      </section>
+
+      <section aria-labelledby="recTitle" data-v="auto">
+        <h2 id="recTitle">매달 자동 기록</h2>
+        <ul class="rec-list" id="recList"></ul>
+        <p class="empty-small" id="recEmpty">월세, 통신비, 월급처럼 매달 같은 날 오가는 돈은 기록할 때 “매달 이 날짜에”를 고르면 알아서 들어가요.</p>
+      </section>
+    </aside>
+
+    <section>
+      <div class="trend" data-v="stats">
+        <div class="trend-head">
+          <h2 id="trendTitle">달마다 남은 돈</h2>
+          <span class="trend-sub" id="trendSub"></span>
+        </div>
+        <div class="trend-chart" id="trendChart" role="group" aria-labelledby="trendTitle"></div>
+      </div>
+
+      <div class="tabs" role="tablist" data-v="list">
+        <button role="tab" id="tabList" aria-selected="true" aria-controls="panelList">거래 내역</button>
+        <button role="tab" id="tabCal" aria-selected="false" aria-controls="panelCal">달력</button>
+        <button role="tab" id="tabYear" aria-selected="false" aria-controls="panelYear">한 해 요약</button>
+      </div>
+
+      <div id="panelList" role="tabpanel" aria-labelledby="tabList" data-v="list">
+        <div class="search-row">
+          <input type="search" id="search" class="field" placeholder="내용이나 분류로 전체 기간 검색 (예: 미용실)" aria-label="검색">
+          <button class="filter-pill" id="filterPill" hidden></button>
+        </div>
+        <p class="search-sum" id="searchSum" hidden></p>
+        <div class="ledger">
+          <div class="cols-label"><span>내용</span><span>지출</span><span>수입</span></div>
+          <div id="list"></div>
+        </div>
+      </div>
+
+      <div id="panelCal" role="tabpanel" aria-labelledby="tabCal" data-v="cal" hidden></div>
+      <div id="panelYear" role="tabpanel" aria-labelledby="tabYear" data-v="list" hidden></div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span id="saveStatus"></span>
+    <span class="foot-actions">
+      <button class="linkish" id="backupOpen">백업·복원</button>
+      <button class="linkish" id="helpOpen2">도움말</button>
+      <button class="linkish danger" id="resetOpen">가계부 초기화</button>
+    </span>
+  </footer>
+</div>
+
+<dialog id="backupDialog" aria-labelledby="backupTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="backupTitle">백업·복원</h2>
+      <button class="linkish" id="backupClose">닫기</button>
+    </div>
+    <div class="dlg-body">
+      <div class="bk-sec">
+        <h3>파일로 저장</h3>
+        <div id="bkSaveArea">
+          <div class="bk-row">
+            <div><b>전체 백업</b><small>기록, 분류, 예산, 매달 자동 기록까지 모두 담아요. 되살릴 때는 이 파일을 쓰세요.</small></div>
+            <button class="ghost" id="bkJson">저장</button>
+          </div>
+          <div class="bk-row">
+            <div><b>표 파일(CSV)</b><small>엑셀이나 구글 시트에서 열어 볼 때 써요.</small></div>
+            <span class="bk-btns"><button class="ghost" id="bkCsvMonth">이번 달</button><button class="ghost" id="bkCsvAll">전체</button></span>
+          </div>
+        </div>
+        <p class="empty-small" id="bkSaveNA" hidden>이 화면에서는 파일을 저장할 수 없어요. 브라우저나 컴퓨터에서 열어 주세요.</p>
+      </div>
+      <div class="bk-sec">
+        <h3>백업에서 되살리기</h3>
+        <p class="empty-small" style="margin:0">전체 백업(.json)이나 표 파일(.csv)을 고르면 지금 기록에 더해져요. 이미 있는 기록은 건너뛰어요.</p>
+        <label class="ghost file-btn">파일 고르기<input type="file" id="bkFile" accept=".json,.csv,application/json,text/csv"></label>
+        <div id="bkPreview" hidden>
+          <p class="bk-summary" id="bkSummary"></p>
+          <label class="bk-check" id="bkSetWrap" hidden><input type="checkbox" id="bkSettings"><span>분류, 예산, 매달 자동 기록도 백업대로 바꾸기</span></label>
+          <div class="actions"><button class="primary" id="bkGo">되살리기</button></div>
+        </div>
+        <p class="bk-msg" id="bkMsg" role="status"></p>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="helpTitle">가계부 사용법</h2>
+      <button class="linkish" id="helpClose">닫기</button>
+    </div>
+    <p class="help-intro">궁금한 항목을 눌러 펼쳐 보세요. 이 창은 맨 위의 “?” 버튼으로 언제든 다시 열 수 있어요.</p>
+    <div class="dlg-body help">
+
+      <details open>
+        <summary><span class="ic" aria-hidden="true">✏️</span><span>기록하기<small>가장 기본이 되는 사용법</small></span></summary>
+        <div class="hb">
+          <ul>
+            <li><b>지출/수입</b> 중 하나를 고르고 금액을 적어요. 쉼표는 알아서 찍혀요.</li>
+            <li>분류를 누르고, 날짜와 내용(예: 점심 김밥)을 적은 뒤 <b>기록 추가</b>를 눌러요. 금액이나 내용 칸에서 엔터를 눌러도 돼요.</li>
+            <li>내용은 비워 두면 분류 이름으로 보여요.</li>
+            <li>내용 칸 아래에 <b>자주 쓰는 내역</b>이 떠요. 누르면 내용, 분류, 지난번 금액이 한꺼번에 채워져요. 글자를 적기 시작하면 맞는 것만 골라 보여 줘요.</li>
+            <li>적은 내역을 누르면 고치거나 삭제할 수 있어요.</li>
+          </ul>
+          <p class="tip">같은 날 같은 금액의 기록이 이미 있으면 한 번 알려 드려요. 정말 두 번 쓴 거라면 한 번 더 누르면 저장돼요.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ic" aria-hidden="true">📷</span><span>사진으로 기록하기<small>영수증, 카드 문자, 앱 캐처</small></span></summary>
+        <div class="hb">
+          <ul>
+            <li><b>사진으로 한 번에 기록하기</b>를 눌러 사진을 고르면 내역을 읽어 와요. 여러 장을 한꺼번에 올려도 돼요.</li>
+            <li>영수증 한 장은 최종 결제 금액 한 건으로, 카드 내역 화면처럼 여러 건이 보이면 거래마다 따로 정리해요. 할부 결제도 알아봐요.</li>
+            <li>읽은 내용은 바로 저장되지 않고 확인 목록으로 먼저 나와요. 틀린 곳을 고치고, 필요 없는 건 체크를 끄고 추가를 눌러요.</li>
+            <li>이미 기록한 것과 날짜·금액이 같으면 “이미 있는 것 같아요”라고 표시하고 체크를 꺼 둬요.</li>
+          </ul>
+          <p class="tip">흐리거나 구겨진 영수증은 금액을 잘못 읽을 수 있어요. 추가하기 전에 금액은 꼭 확인해 주세요. 사진은 내역을 읽는 데만 쓰고 따로 저장하지 않아요.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ic" aria-hidden="true">🔁</span><span>매달 자동 기록<small>월세, 통신비, 구독료, 월급</small></span></summary>
+        <div class="hb">
+          <ul>
+            <li>기록할 때 날짜 옆에서 <b>매달 이 날짜에</b>를 고르면, 그 날짜부터 매달 같은 날 자동으로 들어가요. 수입도 돼요.</li>
+            <li>가계부를 며칠 안 열었어도, 다시 열면 빠진 달까지 한꺼번에 채워 줘요.</li>
+            <li>31일처럼 없는 날짜는 그달 말일로 들어가요.</li>
+            <li>등록한 목록은 <b>매달 자동 기록</b>에서 볼 수 있고, <b>그만</b>을 누르면 멈춰요. 이미 들어간 기록은 남아요.</li>
+          </ul>
+          <p class="tip">이번 달만 빼고 싶으면 그 달 기록만 삭제하세요. 다음 달부터는 계속 들어가요. 금액이 바뀌었다면 “그만”을 누르고 새 금액으로 다시 등록해 주세요.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ic" aria-hidden="true">💳</span><span>카드 할부<small>나눠서 나가는 돈 기록</small></span></summary>
+        <div class="hb">
+          <ul>
+            <li>지출을 적을 때 날짜 옆에서 <b>3개월 할부</b>처럼 고르고 총 결제 금액을 적어요.</li>
+            <li>금액을 나눠 매달 같은 날에 한 번씩 기록돼요. 예를 들어 60만 원 3개월이면 매달 20만 원씩이에요.</li>
+            <li>내역에는 “할부 1/3”처럼 몰 번째인지 표시돼요.</li>
+            <li>할부 기록 하나를 삭제하면 같은 할부 전체가 함께 지워져요. 고치기는 한 회차씩 돼요.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ic" aria-hidden="true">🏷️</span><span>분류와 예산<small>나만의 분류, 분류별 예산</small></span></summary>
+        <div class="hb">
+          <ul>
+            <li><b>한 달 예산</b>을 정하면 얼마 남았는지, 이번 달 남은 날 동안 하루에 얼마씩 쓸 수 있는지 알려 줘요.</li>
+            <li><b>분류·예산 관리</b>나 기록 화면의 <b>+ 분류</b>에서 분류를 추가하고, 이름과 색을 바꾸고, 지울 수 있어요.</li>
+            <li>같은 창에서 지출 분류마다 한 달 예산을 정하면, “어디에 썼나”에 남은 금액이 막대로 나와요.</li>
+            <li>분류 이름을 바꾸면 지난 기록도 새 이름으로 바뀌어요. 분류를 지워도 지난 기록은 남아요.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ic" aria-hidden="true">📅</span><span>내역, 달력, 검색<small>기록을 찾고 돌아보기</small></span></summary>
+        <div class="hb">
+          <ul>
+            <li>맨 위의 <b>“2026년 11월”</b> 글자를 누르면 해와 달을 바로 고를 수 있어요. 점이 찍힌 달에는 기록이 있어요.</li>
+            <li><b>거래 내역</b>은 날짜별로 묶어 보여 줘요. 검색창에 “미용실”처럼 적으면 전체 기간에서 찾고 합계도 알려 줘요.</li>
+            <li><b>달력</b>에서는 날마다 쓴 돈과 들어온 돈이 보이고, 많이 쓴 날일수록 붉게 칠해져요. 날짜를 누르면 그날 내역이 나오고, “이 날짜로 기록하기”로 빠뜨린 날을 채울 수 있어요.</li>
+            <li><b>한 해 요약</b>에서는 한 해 총수입과 총지출, 분류별 순위, 달마다 정리한 표를 볼 수 있어요.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ic" aria-hidden="true">📊</span><span>분석<small>남은 돈과 쓴 곳 한눈에</small></span></summary>
+        <div class="hb">
+          <ul>
+            <li><b>달마다 남은 돈</b>은 최근 6개월 동안 수입에서 지출을 뺀 금액이에요. 남은 달은 파란 막대가 위로, 더 쓴 달은 빨간 막대가 아래로 그려져요.</li>
+            <li><b>어디에 썼나</b>는 이번 달 지출을 분류별로 나눠 보여 줘요. 분류를 누르면 그 분류 내역만 볼 수 있어요.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ic" aria-hidden="true">💾</span><span>저장, 백업, 초기화<small>기록 안전하게 관리하기</small></span></summary>
+        <div class="hb">
+          <ul>
+            <li>기록은 내 계정에 자동으로 저장돼서, 다른 기기에서 열어도 그대로 있어요. 링크를 공유해도 내 기록은 나만 봐요.</li>
+            <li>맨 아래 <b>백업·복원</b>에서 전체 백업 파일을 저장하고, 그 파일로 기록을 되살릴 수 있어요. 엑셀이나 구글 시트용 표 파일(CSV)도 이번 달 것이나 전체 기간으로 저장할 수 있어요.</li>
+            <li>되살리기는 지금 기록을 지우지 않고 빠진 것만 더해요. 같은 백업을 두 번 되살려도 기록이 겹치지 않아요.</li>
+            <li><b>가계부 초기화</b>에서는 거래 기록만 지울지, 분류와 예산까지 전부 지울지 고를 수 있어요. “초기화”라고 직접 적어야 지워져요.</li>
+          </ul>
+          <p class="tip">지운 기록은 되돌릴 수 없어요. 초기화하기 전에 “백업·복원”에서 전체 백업을 저장해 두세요.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary><span class="ic" aria-hidden="true">📱</span><span>휴대폰에서 쓰기<small>아래 메뉴로 화면 옮기기</small></span></summary>
+        <div class="hb">
+          <ul>
+            <li>화면 아래 메뉴에서 <b>기록</b>, <b>내역</b>, <b>달력</b>, <b>분석</b>, <b>매달 기록</b> 화면으로 옮겨 다녀요. 달력 화면에서는 옆으로 밀어서 달을 넘길 수 있어요.</li>
+            <li>내역을 누르면 기록 화면으로 넘어가 바로 고칠 수 있어요.</li>
+            <li>마지막으로 보던 화면은 다음에 열 때도 기억해요.</li>
+          </ul>
+        </div>
+      </details>
+
+    </div>
+  </div>
+</dialog>
+
+<nav class="bnav" id="bnav" aria-label="화면 고르기">
+  <button data-view="add"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>기록</button>
+  <button data-view="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>내역</button>
+  <button data-view="cal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>달력</button>
+  <button data-view="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>분석</button>
+  <button data-view="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>매달 기록</button>
+  <button id="helpOpen3" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 17h.01"/></svg>도움말</button>
+</nav>
+
+<dialog id="catDialog" aria-labelledby="catDlgTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="catDlgTitle">분류·예산 관리</h2>
+      <button class="linkish" id="catDlgClose">닫기</button>
+    </div>
+    <div class="seg" role="group" aria-label="구분" id="catDlgSeg">
+      <button data-t="expense" aria-pressed="true">지출 분류</button>
+      <button data-t="income" aria-pressed="false">수입 분류</button>
+    </div>
+    <div class="dlg-body">
+      <div class="crow-head" id="crowHead"><span></span><span>이름</span><span>한 달 예산</span><span></span></div>
+      <div id="crows"></div>
+      <button class="chip add" id="crowAdd" style="margin-top:8px">+ 분류 추가</button>
+    </div>
+    <p class="dlg-err" id="catDlgErr" role="status"></p>
+    <p class="empty-small" style="margin:0">이름을 바꾸면 지난 기록도 새 이름으로 바뀌어요. 분류를 지워도 지난 기록은 남아요.</p>
+    <div class="actions">
+      <button class="primary" id="catDlgSave">저장</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="resetDialog" aria-labelledby="resetTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="resetTitle">가계부 초기화</h2>
+      <button class="linkish" id="resetClose">닫기</button>
+    </div>
+    <div class="reset-opts" role="radiogroup" aria-label="지울 범위">
+      <label class="reset-opt">
+        <input type="radio" name="resetScope" value="tx" checked>
+        <span><b>기록만 지우기</b><small>모든 거래 내역을 지워요. 분류, 예산, 매달 자동 기록 설정은 남고, 자동 기록은 다음 날짜부터 다시 들어가요.</small></span>
+      </label>
+      <label class="reset-opt">
+        <input type="radio" name="resetScope" value="all">
+        <span><b>전부 지우고 처음처럼</b><small>거래 내역과 함께 내가 만든 분류, 예산, 매달 자동 기록까지 모두 지워요.</small></span>
+      </label>
+    </div>
+    <p class="empty-small" style="margin:0" id="resetCount"></p>
+    <div class="reset-confirm">
+      <label for="resetText">지운 기록은 되돌릴 수 없어요. 계속하려면 <b>초기화</b>라고 적어 주세요.</label>
+      <input id="resetText" class="field" autocomplete="off" placeholder="초기화">
+    </div>
+    <p class="reset-prog" id="resetProg" role="status"></p>
+    <div class="actions">
+      <button class="primary danger-btn" id="resetGo" disabled>지우기</button>
+      <button class="ghost" id="resetCancel">취소</button>
+    </div>
+  </div>
+</dialog>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
